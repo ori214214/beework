@@ -6,8 +6,6 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return lib.json(res, 405, { message: 'Method not allowed' });
 
   try {
-    console.log("--- DEBUG EMAIL USER ---:", process.env.GMAIL_USER);
-    console.log("--- DEBUG PASS LENGTH ---:", process.env.GMAIL_APP_PASSWORD ? process.env.GMAIL_APP_PASSWORD.length : 'MISSING');
     await lib.ensureSchema();
     const body = await lib.readBody(req);
     const name = String(body.name || '').trim() || 'משתמש חדש';
@@ -51,16 +49,41 @@ module.exports = async (req, res) => {
     }
 
     const link = `${lib.getSiteUrl()}/?verify=${token}`;
-    await lib.sendMail(email, 'אימות כתובת האימייל - WorkBee 🐝', lib.verificationEmailHtml(name, link));
+ const link = `${lib.getSiteUrl()}/?verify=${token}`;
+
+    if (!process.env.RESEND_API_KEY) {
+      throw new Error('mail-not-configured');
+    }
+
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: 'WorkBee <onboarding@resend.dev>',
+        to: email,
+        subject: 'אימות כתובת האימייל - WorkBee 🐝',
+        html: lib.verificationEmailHtml(name, link),
+      }),
+    });
+
+    if (!resendRes.ok) {
+      const errText = await resendRes.text();
+      throw new Error(`Resend error: ${errText}`);
+    }
 
     return lib.json(res, 200, {
       ok: true,
       message: `נרשמת בהצלחה! 🎉 שלחנו קישור אימות לכתובת ${email}. יש ללחוץ על הקישור שבאימייל כדי לאמת את החשבון - ורק אז להתחבר.`
     });
+      message: `נרשמת בהצלחה! 🎉 שלחנו קישור אימות לכתובת ${email}. יש ללחוץ על הקישור שבאימייל כדי לאמת את החשבון - ורק אז להתחבר.`
+    });
   } catch (err) {
     if (err.message === 'mail-not-configured') {
       return lib.json(res, 500, {
-        message: 'שליחת אימיילי האימות אינה מוגדרת עדיין. יש להגדיר את GMAIL_USER ו-GMAIL_APP_PASSWORD בהגדרות השרת (ראה הוראות ההתקנה).'
+        message: 'שליחת אימיילי האימות אינה מוגדרת עדיין. יש להגדיר את RESEND_API_KEY1 בהגדרות השרת (ראה הוראות ההתקנה).'
       });
     }
     console.error('register error:', err);
