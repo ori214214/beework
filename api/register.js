@@ -49,7 +49,6 @@ module.exports = async (req, res) => {
     }
 
     const link = `${lib.getSiteUrl()}/?verify=${token}`;
- const link = `${lib.getSiteUrl()}/?verify=${token}`;
 
     if (!process.env.RESEND_API_KEY) {
       throw new Error('mail-not-configured');
@@ -76,8 +75,6 @@ module.exports = async (req, res) => {
 
     return lib.json(res, 200, {
       ok: true,
-      message: `נרשמת בהצלחה! 🎉 שלחנו קישור אימות לכתובת ${email}. יש ללחוץ על הקישור שבאימייל כדי לאמת את החשבון - ורק אז להתחבר.`
-    });
       message: `נרשמת בהצלחה! 🎉 שלחנו קישור אימות לכתובת ${email}. יש ללחוץ על הקישור שבאימייל כדי לאמת את החשבון - ורק אז להתחבר.`
     });
   } catch (err) {
