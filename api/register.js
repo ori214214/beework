@@ -47,32 +47,30 @@ module.exports = async (req, res) => {
         [email, name, phone, passwordHash, token]
       );
     }
+const link = `${lib.getSiteUrl()}/?verify=${token}`;
 
-    const link = `${lib.getSiteUrl()}/?verify=${token}`;
-
-    if (!process.env.RESEND_API_KEY) {
+    if (!process.env.BREVO_API_KEY) {
       throw new Error('mail-not-configured');
     }
 
-    const resendRes = await fetch('https://api.resend.com/emails', {
+    const emailRes = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'api-key': process.env.BREVO_API_KEY,
       },
       body: JSON.stringify({
-        from: 'WorkBee <onboarding@resend.dev>',
-        to: email,
+        sender: { name: 'WorkBee', email: 'orilitman11@gmail.com' },
+        to: [{ email }],
         subject: 'אימות כתובת האימייל - WorkBee 🐝',
-        html: lib.verificationEmailHtml(name, link),
+        htmlContent: lib.verificationEmailHtml(name, link),
       }),
     });
 
-    if (!resendRes.ok) {
-      const errText = await resendRes.text();
-      throw new Error(`Resend error: ${errText}`);
+    if (!emailRes.ok) {
+      const errText = await emailRes.text();
+      throw new Error(`Brevo error: ${errText}`);
     }
-
     return lib.json(res, 200, {
       ok: true,
       message: `נרשמת בהצלחה! 🎉 שלחנו קישור אימות לכתובת ${email}. יש ללחוץ על הקישור שבאימייל כדי לאמת את החשבון - ורק אז להתחבר.`
